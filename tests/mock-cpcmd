@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Stand-in for the panel's own cpcmd (one process per call), used only to
+test panel-userland-cli.  The API itself lives in mockapi.py.
+
+MOCK_SHAPE=yaml  ignore -o json for misc:list-commands (line-parser fallback)
+MOCK_DELAY       seconds to sleep first (also read from MOCK_CONF)
+MOCK_LOG         file that receives one line per invocation
+"""
+import json, os, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mockapi
+
+argv = sys.argv[1:]
+log = os.environ.get("MOCK_LOG")
+if log:
+    with open(log, "a") as f:
+        f.write("cpcmd " + " ".join(argv) + "\n")
+time.sleep(float(mockapi.setting("MOCK_DELAY", "0")))
+
+fmt = "yaml"
+i = 0
+while i < len(argv) and argv[i].startswith("-"):
+    if argv[i] == "-o": fmt = argv[i + 1]; i += 2
+    else: i += 1
+cmd, args = (argv[i], argv[i + 1:]) if i < len(argv) else ("", [])
+
+yaml_list = mockapi.setting("MOCK_SHAPE", "") == "yaml" and cmd.replace(":", "_").replace("-", "_") in ("misc_list_commands", "misc_l")
+if yaml_list:
+    os.environ["MOCK_SHAPE"] = "grouped"
+    fmt = "yaml"
+result = mockapi.call(cmd, args)
+# every message under its label, padded the way the panel's program prints
+# them ("ERROR   : test_benchmark: command does not exist")
+for m in result["messages"]:
+    print("%-8s: %s" % (mockapi.LABELS.get(m["severity"], "ERROR"), m["message"]), file=sys.stderr)
+if result["error"]:
+    sys.exit(1)
+value = result["return"]
+if fmt == "json":
+    print(json.dumps(value))
+elif isinstance(value, dict):  # crude yaml, enough for the fallback parser
+    for k, val in value.items():
+        if isinstance(val, list):
+            print("%s:" % k)
+            for x in val: print("  - %s" % x)
+        else:
+            print("%s: %s" % (k, val))
+elif isinstance(value, list):
+    for x in value: print("- %s" % x)
+else:
+    print(value)

@@ -1,0 +1,45 @@
+# Extra argument rules for cpcmd-autocomplete.
+#
+# Copy to /etc/cpcmd/rules (everyone) or ~/.config/cpcmd/rules (just you).
+# The file must be owned by root or by you and must not be writable by
+# anyone else, otherwise it is ignored: an "api:" source runs that call when
+# TAB is pressed.  Name read-only calls only.
+#
+#   <command globs>   <argument selectors>   <sources>
+#
+#   command globs       module:function-name, comma-separated, * and ? wildcards
+#   argument selectors  parameter names as shown by `cpcmd misc:i` (without $,
+#                       wildcards allowed) and/or #N for the N-th argument
+#   sources             joined with " + ":
+#       paths   dirs   scopes   commands   none
+#       words:a,b,c
+#       api:module:function [args...][|keys|values]
+#                 result of that call, made as you (over the panel's
+#                 socket; for root, through the panel's own cpcmd), cached
+#                 for CPCMD_DATA_TTL seconds; "|keys" / "|values" pick a side
+#                 of a keyed result (default: keys of a map, items of a list)
+#
+# The first matching rule wins and rules here are consulted before the
+# built-in ones (`cpcmd-autocomplete rules` prints everything in effect).
+#
+# Before adding an api: rule, look at the call on your panel:
+#   cpcmd misc:i 'pgsql:list-*'
+#   cpcmd -o json pgsql:list-databases
+# and afterwards see what the rule does:
+#   cpcmd-autocomplete explain 'cpcmd pgsql:delete-database '
+#
+# The examples below are illustrations, not verified against a panel.
+
+# PostgreSQL, mirroring the built-in MySQL rules
+#pgsql:*            db,database,dbname    api:pgsql:list-databases
+#pgsql:*            user,username         api:pgsql:list-users|keys
+
+# The account's addon domains wherever a hostname is expected (nothing
+# built in knows the account's domains)
+#*                  domain,hostname       api:common:get-service-value aliases aliases|values
+
+# A fixed set of choices for one parameter
+#mymodule:set-mode  mode                  words:on,off,auto
+
+# Switch completion off for an argument the built-in rules get wrong
+#mymodule:rename    #2                    none

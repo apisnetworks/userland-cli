@@ -1,0 +1,17 @@
+[package]
+name = "panel-userland-cli"
+version = "0.17.0"
+edition = "2021"
+license = "MIT"
+description = "ApisCP from the shell: cpcmd (API commands over the panel socket, with named arguments) and cpcmd-autocomplete (bash completion broker)"
+
+# Deliberately dependency-free: builds offline on the panel host and keeps
+# process start-up (the dominant per-TAB cost) as small as possible.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
